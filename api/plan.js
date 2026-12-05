@@ -247,6 +247,7 @@ async function callModel(contents, onlyBuild) {
   const r = await fetch(endpoint(MODEL), {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
+    signal: AbortSignal.timeout(20000),
     body: JSON.stringify({
       systemInstruction: { parts: [{ text: SYSTEM }] },
       contents,
@@ -257,6 +258,7 @@ async function callModel(contents, onlyBuild) {
   });
   if (!r.ok) {
     const e = new Error('model-' + r.status);
+    e.detail = (await r.text().catch(() => '')).slice(0, 400);
     e.code = r.status === 429 ? 'busy' : 'model';
     throw e;
   }
@@ -340,7 +342,7 @@ module.exports = async (req, res) => {
     console.log(JSON.stringify({ event: 'run', tools: result.trace.map((t) => t.tool), question: !!result.question, items: result.plan ? Object.values(result.plan.groups).reduce((n, g) => n + g.length, 0) : 0 }));
     return res.status(200).json(result);
   } catch (e) {
-    console.log(JSON.stringify({ event: 'error', code: e.code || 'unknown' }));
+    console.log(JSON.stringify({ event: 'error', code: e.code || 'unknown', msg: e.message, detail: e.detail }));
     if (e.code === 'missing-key') return res.status(500).json({ error: 'The AI key is not set up yet. The site owner needs to add GEMINI_API_KEY in Vercel and redeploy.' });
     if (e.code === 'busy') return res.status(503).json({ error: 'The free AI service is busy right now. Please try again in a minute.' });
     return res.status(502).json({ error: 'Something went wrong while making your plan. Please try again.' });
