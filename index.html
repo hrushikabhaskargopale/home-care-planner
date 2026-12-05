@@ -155,6 +155,34 @@ input{font:inherit;color:inherit}
 .ask{margin-top:22px}
 .ask b{display:block;margin-bottom:8px}
 .sticky{padding:12px 20px calc(14px + env(safe-area-inset-bottom));background:#fff;border-top:1px solid var(--line)}
+/* calendar + bookings */
+.cal{margin:6px 0 12px}
+.cal h3{font-family:var(--display);font-size:17px;margin-bottom:6px}
+.cg{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;text-align:center}
+.cg b{font-size:11.5px;color:var(--muted);font-weight:500;padding-bottom:2px}
+.cg span{height:34px;display:grid;place-items:center;font-size:14px;border-radius:50%}
+.cg span.tdy{outline:1.5px solid var(--ink)}
+.cg span.pick{font-weight:700;color:var(--ink)}
+.cg span.g0{background:var(--sun)}.cg span.g1{background:#62D0D0}.cg span.g2{background:#9DB4F0}
+.rl{list-style:none;margin:6px 0 16px}
+.rl li{display:flex;gap:12px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}
+.rl b{display:block}.rl span{font-size:14px;color:var(--muted)}.rl span b{color:var(--ink);font-size:15.5px}
+.okmark{width:56px;height:56px;border-radius:50%;background:var(--teal-l);display:grid;place-items:center;margin:4px 0 14px}
+.okmark svg{width:28px;height:28px;stroke:var(--teal-d)}
+.seg{display:flex;gap:8px;padding:6px 20px 10px}
+.seg button{padding:9px 14px;border-radius:999px;background:var(--paper);font-size:14px;font-weight:500}
+.seg button.on{background:var(--ink);color:#fff}
+.rem{display:flex;gap:14px;align-items:center;border:1px solid var(--line);border-radius:20px;padding:12px 14px;margin-bottom:10px}
+.dt{width:52px;height:56px;border-radius:14px;background:var(--sun-l);display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:12px;color:#7A5200;flex:none}
+.dt b{font-family:var(--display);font-size:21px;line-height:1;color:var(--ink)}
+.ri{flex:1}.ri b{display:block;font-size:16px}.ri span{font-size:13.5px;color:var(--muted)}
+.btn.sm{padding:9px 14px;min-height:40px;font-size:14.5px;border-radius:12px}
+.rm{font-size:13.5px;color:var(--muted);padding:8px 10px;border-radius:10px;background:var(--paper)}
+.empty{text-align:center;padding:40px 10px}
+.empty .okmark{margin:0 auto 14px}
+.empty b{font-family:var(--display);font-size:20px;display:block}
+.empty p{color:var(--muted);margin:8px 0 18px}
+#saveR{position:sticky;bottom:0;box-shadow:0 -10px 14px 4px #fff}
 /* sheets */
 .veil{position:absolute;inset:0;background:rgba(15,27,45,.5);display:none;align-items:flex-end;z-index:5}
 .veil.on{display:flex}
@@ -230,9 +258,12 @@ input{font:inherit;color:inherit}
     <!-- PLAN -->
     <section class="screen" id="s-plan" aria-label="Your plan">
       <div class="scroll" id="planBody" style="padding:0"></div>
-      <div class="sticky" id="planCta"><button class="btn teal block" id="remind">Remind me</button></div>
+      <div class="sticky" id="planCta"><button class="btn teal block" id="remind">Remind me to book</button></div>
       <nav class="nav" aria-label="Main"></nav>
     </section>
+
+    <!-- BOOKINGS -->
+    <section class="screen" id="s-book" aria-label="Bookings"><div class="scroll" id="bookBody" style="padding:0"></div><nav class="nav" aria-label="Main"></nav></section>
 
     <!-- SAFETY -->
     <section class="screen" id="s-safe"><div class="scroll"><div class="safe"><div class="big"><svg class="ico" width="30" height="30" viewBox="0 0 24 24" stroke="#B3261E"><path d="M12 3 2 20h20L12 3zM12 10v4m0 3h.01"/></svg></div><h1>This needs a professional now</h1><p id="safeMsg"></p><button class="btn ghost block" id="safeBack" style="margin-top:22px">Go back</button></div></div></section>
@@ -271,7 +302,7 @@ var S={city:'',own:'',living:'',other:'',apps:[],note:'',past:{},step:0,plan:nul
 var tiles=[['AC and appliances','ac'],['Cleaning','clean'],['Plumbing','plumb'],['Electrician','bolt'],['Pest control','bug'],['Painting','paint'],['Water purifier','drop'],['Geyser','flame']];
 $('#tiles').innerHTML=tiles.map(function(t){return '<button class="tile" data-soon>'+ico(t[1])+'<span>'+t[0]+'</span></button>'}).join('');
 function navHtml(on){return [['home','Home','home'],['plan','Plan','plan'],['book','Bookings','book'],['user','Account','user']].map(function(n){return '<button data-nav="'+n[0]+'" class="'+(n[0]===on?'on':'')+'">'+ico(n[2])+n[1]+'</button>'}).join('')}
-document.querySelectorAll('.nav').forEach(function(n){n.innerHTML=navHtml(n.closest('#s-plan')?'plan':'home')});
+document.querySelectorAll('.nav').forEach(function(n){n.innerHTML=navHtml(n.closest('#s-plan')?'plan':n.closest('#s-book')?'book':'home')});
 
 function show(id){document.querySelectorAll('.screen').forEach(function(s){s.classList.toggle('on',s.id===id)});}
 function toast(m){var t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(toast.h);toast.h=setTimeout(function(){t.classList.remove('on')},2400)}
@@ -286,6 +317,7 @@ document.addEventListener('click',function(e){
   var n=t.dataset.nav;
   if(n==='home')show('s-home');
   else if(n==='plan'){if(S.plan)show('s-plan');else startFlow()}
+  else if(n==='book'){renderBook();show('s-book')}
   else toast('Not part of this concept.');
 });
 
@@ -315,7 +347,7 @@ function renderStep(err){
   }
   if(err)h+='<div class="err" role="alert">'+esc(err)+'</div>';
   b.innerHTML=h;
-  $('#footNote').textContent=S.step===0?'Nothing here identifies you. No names, phone numbers or addresses.':"We plan for the eight items above for now. Plans are made with Google's free Gemini service, so please don't type names or addresses.";
+  $('#footNote').textContent=S.step===0?'Nothing here identifies you. No names, phone numbers or addresses.':"Anything outside the eight items gets general advice only. Plans use Google's free Gemini service, so please don't type names or addresses.";
   validate();
 }
 function validate(){var ok=S.step===0?(!!S.city&&S.city!=='Other'&&!!S.own&&!!S.living):true;$('#next').disabled=!ok}
@@ -420,28 +452,74 @@ $('#planBody').addEventListener('click',function(e){
 });
 
 // ---- reminders
-function planItems(){var g=S.plan.groups,o=[];['do_now','next_1_3_months','later_this_year'].forEach(function(k,gi){g[k].forEach(function(it,i){o.push({name:it.name,off:gi===0?0:gi===1?1+(i%3):4+(i%3)})})});return o}
-function ics(){
-  var d=new Date(),L=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Dwell concept//EN'];
-  function ymd(x){return x.getFullYear()+String(x.getMonth()+1).padStart(2,'0')+String(x.getDate()).padStart(2,'0')}
-  function ev(uid,date,title,desc,rrule){var e=new Date(date.getFullYear(),date.getMonth(),date.getDate()+1);L.push('BEGIN:VEVENT','UID:'+uid+'@dwell-concept','DTSTAMP:'+ymd(d)+'T000000Z','DTSTART;VALUE=DATE:'+ymd(date),'DTEND;VALUE=DATE:'+ymd(e),'SUMMARY:'+title,'DESCRIPTION:'+desc);if(rrule)L.push(rrule);L.push('BEGIN:VALARM','ACTION:DISPLAY','DESCRIPTION:'+title,'TRIGGER:-PT0M','END:VALARM','END:VEVENT')}
-  var first=new Date(d.getFullYear(),d.getMonth()+1,1);
-  if(S.remind==='monthly')ev('digest',first,'Check your home care plan','Open your plan and see what is due this month.','RRULE:FREQ=MONTHLY;COUNT=6');
-  planItems().forEach(function(it,i){var x=new Date(d.getFullYear(),d.getMonth()+it.off,Math.min(28,d.getDate()+1));ev('item'+i,x,'Home care: '+it.name,'From your Dwell plan. Check the product manual too.')});
-  L.push('END:VCALENDAR');return L.join('\r\n');
+var REM=[];try{REM=JSON.parse(localStorage.getItem('dwell_rem')||'[]')}catch(e){REM=[]}
+function saveRem(){try{localStorage.setItem('dwell_rem',JSON.stringify(REM))}catch(e){}}
+function pad(n){return String(n).padStart(2,'0')}
+function iso(d){return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())}
+function parse(t){var a=t.split('-');return new Date(+a[0],+a[1]-1,+a[2])}
+function today0(){var d=new Date();return new Date(d.getFullYear(),d.getMonth(),d.getDate())}
+function addDays(d,n){return new Date(d.getFullYear(),d.getMonth(),d.getDate()+n)}
+function fmt(d){return d.toLocaleDateString('en-IN',{weekday:'short',day:'numeric',month:'short'})}
+function daysTo(t){return Math.round((parse(t)-today0())/864e5)}
+function proposed(){
+  var g=S.plan.groups,o=[],t=today0();
+  g.do_now.forEach(function(it,i){o.push({name:it.name,date:iso(addDays(t,3+i*2)),grp:0})});
+  g.next_1_3_months.forEach(function(it,i){o.push({name:it.name,date:iso(addDays(t,30+i*21)),grp:1})});
+  g.later_this_year.forEach(function(it,i){o.push({name:it.name,date:iso(addDays(t,120+i*30)),grp:2})});
+  return o.sort(function(a,b){return a.date<b.date?-1:1});
+}
+function calendars(list){
+  var picked={},months=[];
+  list.forEach(function(r){picked[r.date]=r.grp;var d=parse(r.date),k=d.getFullYear()*12+d.getMonth();if(months.indexOf(k)<0)months.push(k)});
+  months.sort(function(a,b){return a-b});
+  var tdy=iso(today0());
+  return months.map(function(k){
+    var y=Math.floor(k/12),m=k%12,first=new Date(y,m,1),lead=(first.getDay()+6)%7,days=new Date(y,m+1,0).getDate(),h='<div class="cal"><h3>'+first.toLocaleDateString('en-IN',{month:'long',year:'numeric'})+'</h3><div class="cg">';
+    ['M','T','W','T','F','S','S'].forEach(function(w){h+='<b>'+w+'</b>'});
+    for(var i=0;i<lead;i++)h+='<i></i>';
+    for(var d=1;d<=days;d++){var key=y+'-'+pad(m+1)+'-'+pad(d),p=picked[key];h+='<span class="'+(p!==undefined?'pick g'+p:'')+(key===tdy?' tdy':'')+'">'+d+'</span>'}
+    return h+'</div></div>';
+  }).join('');
 }
 $('#remind').onclick=function(){
-  var it=planItems(),first=it[0];
-  var msg=first?(it.length>1?first.name+' and '+(it.length-1)+' more thing'+(it.length>2?'s':'')+' are due around now.':first.name+' is due around now.'):'Nothing is due this month. Your home is on track.';
-  sheet('<h2>How should we remind you?</h2><p>Home care works when it is small and regular. Pick how often you want a nudge.</p><button class="opt" data-r="monthly" aria-pressed="'+(S.remind==='monthly')+'"><div><b>Once a month</b><span>A short check-in on the 1st, plus a reminder for each item at its time.</span></div></button><button class="opt" data-r="due" aria-pressed="'+(S.remind==='due')+'"><div><b>Only when something is due</b><span>No monthly check-in. Just the items on your plan.</span></div></button><div class="push"><div class="app">D</div><div><b>Dwell</b><br>'+esc(msg)+'<br><small>A preview of your reminder</small></div></div><button class="btn teal block" id="saveR">Add to my calendar</button><p class="legal" style="text-align:center">This downloads a calendar file. Real push reminders would need the full app.</p>');
+  var list=proposed();
+  if(!list.length){toast('Nothing to remind you about yet.');return}
+  sheet('<h2>Your reminder dates</h2><p>We picked these dates from your plan. On each one you get a notification to book.</p>'+calendars(list)+'<ul class="rl">'+list.map(function(r){return '<li><i class="dot g'+r.grp+'"></i><span><b>'+esc(r.name)+'</b>'+fmt(parse(r.date))+'</span></li>'}).join('')+'</ul><button class="btn teal block" id="saveR">Add these reminders</button>');
 };
+function doneSheet(){
+  sheet('<div class="okmark">'+ico('plan','')+'</div><h2>Reminders added</h2><p>They are in your notifications now. You will be reminded to book on each date, and a Book now button shows up in your Bookings tab when one is close.</p><button class="btn teal block" id="seeR">See my reminders</button><button class="btn ghost block" id="icsR" style="margin-top:10px">Also add to my phone calendar</button>');
+}
+function ics(){
+  var L=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Dwell concept//EN'];
+  REM.forEach(function(r,i){var d=parse(r.date),e=addDays(d,1);function y(x){return x.getFullYear()+pad(x.getMonth()+1)+pad(x.getDate())}
+    L.push('BEGIN:VEVENT','UID:r'+i+'@dwell-concept','DTSTAMP:'+y(new Date())+'T000000Z','DTSTART;VALUE=DATE:'+y(d),'DTEND;VALUE=DATE:'+y(e),'SUMMARY:Book: '+r.name,'DESCRIPTION:From your Dwell home care plan.','BEGIN:VALARM','ACTION:DISPLAY','DESCRIPTION:Book: '+r.name,'TRIGGER:-PT0M','END:VALARM','END:VEVENT')});
+  L.push('END:VCALENDAR');return L.join('\r\n');
+}
 $('#sheet').addEventListener('click',function(e){
-  var r=e.target.closest('[data-r]');
-  if(r){S.remind=r.dataset.r;$('#sheet').querySelectorAll('[data-r]').forEach(function(x){x.setAttribute('aria-pressed',x===r)})}
-  if(e.target.id==='saveR'){
-    var b=new Blob([ics()],{type:'text/calendar'}),a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='home-care-plan.ics';document.body.appendChild(a);a.click();a.remove();
-    closeSheet();toast('Reminders saved to a calendar file.');
+  if(e.target.id==='saveR'){REM=proposed().map(function(r,i){return {id:r.name+r.date,name:r.name,date:r.date,grp:r.grp}});saveRem();doneSheet();return}
+  if(e.target.id==='seeR'){closeSheet();renderBook();show('s-book')}
+  if(e.target.id==='icsR'){var b=new Blob([ics()],{type:'text/calendar'}),a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='home-care-reminders.ics';document.body.appendChild(a);a.click();a.remove();toast('Calendar file downloaded.')}
+  var bk=e.target.closest('[data-bookdone]');if(bk){closeSheet()}
+});
+
+// ---- bookings tab
+function dueText(n){return n<0?'Overdue by '+(-n)+(n===-1?' day':' days'):n===0?'Due today':n===1?'Due tomorrow':n<14?'Due in '+n+' days':n<60?'In '+Math.round(n/7)+' weeks':'In '+Math.round(n/30)+' months'}
+function renderBook(){
+  var h='<div class="plan-h" style="padding-bottom:6px"><h1>Bookings</h1></div><div class="seg"><button class="on">Maintenance reminders</button><button data-soon>Past bookings</button></div><div style="padding:0 20px">';
+  if(!REM.length){h+='<div class="empty"><div class="okmark" style="background:var(--paper)">'+ico('plan','')+'</div><b>No reminders yet</b><p>Make your home\'s plan, then add reminders. They show up here with a Book now button when one is close.</p><button class="btn teal" id="mkPlan">Make my plan</button></div>'}
+  else{
+    var rs=REM.slice().sort(function(a,b){return a.date<b.date?-1:1}),soon=rs.filter(function(r){return daysTo(r.date)<=7}).length;
+    h+='<p class="sub" style="padding:4px 0 12px">'+(soon?soon+(soon===1?' reminder is':' reminders are')+' due this week.':'Nothing is due this week.')+'</p>';
+    h+=rs.map(function(r){var n=daysTo(r.date),d=parse(r.date);return '<div class="rem"><div class="dt"><b>'+d.getDate()+'</b>'+d.toLocaleDateString('en-IN',{month:'short'})+'</div><div class="ri"><b>'+esc(r.name)+'</b><span>'+dueText(n)+'</span></div>'+(n<=7?'<button class="btn teal sm" data-book="'+esc(r.name)+'">Book now</button>':'<button class="rm" data-rm="'+esc(r.id)+'">Remove</button>')+'</div>'}).join('');
+    h+='<p class="legal">Reminders are saved on this device for the concept demo.</p>';
   }
+  $('#bookBody').innerHTML=h+'</div>';
+}
+$('#bookBody').addEventListener('click',function(e){
+  var b=e.target.closest('[data-book]'),r=e.target.closest('[data-rm]');
+  if(b){sheet('<h2>Book '+esc(b.dataset.book)+'</h2><p>In the full app, this opens the booking flow for this service with your home details already filled in. This concept stops here.</p><button class="btn teal block" data-bookdone>Got it</button>')}
+  if(r){REM=REM.filter(function(x){return x.id!==r.dataset.rm});saveRem();renderBook();toast('Reminder removed.')}
+  if(e.target.id==='mkPlan')startFlow();
 });
 document.addEventListener('keydown',function(e){if(e.key==='Escape')closeSheet()});
 })();
