@@ -66,6 +66,17 @@ input{font:inherit;color:inherit}
 .nav button{display:flex;flex-direction:column;align-items:center;gap:3px;font-size:11.5px;color:var(--muted);padding:6px 0;border-radius:12px}
 .nav button svg{width:24px;height:24px;stroke:currentColor}
 .nav button.on{color:var(--teal);font-weight:700}
+/* awareness */
+.facts{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;scroll-padding:0 20px;margin:0 -20px;padding:2px 20px 6px;scrollbar-width:none}
+.facts::-webkit-scrollbar{display:none}
+.facts article{flex:0 0 78%;scroll-snap-align:start;background:var(--sun-l);border-radius:22px;padding:16px}
+.facts b{font-family:var(--display);font-size:20px;line-height:1.12;letter-spacing:-.01em;display:block}
+.facts p{font-size:14.5px;margin:8px 0 10px;color:#4A3A12}
+.facts small{color:#7A5200;font-size:12.5px}
+.easy{margin-top:12px;border:1.5px dashed var(--teal);border-radius:20px;padding:14px 16px;background:var(--teal-l)}
+.easy b{display:block;font-family:var(--display);font-size:17px;color:var(--teal-d)}
+.easy span{font-size:14.5px;color:#26565B}
+.sub{display:block;font-size:13.5px;color:var(--muted);padding:8px 20px 0}
 /* flow */
 .bar{display:flex;align-items:center;gap:12px;padding:20px 20px 4px}
 .back{width:40px;height:40px;border-radius:50%;background:var(--paper);display:grid;place-items:center;flex:none}
@@ -185,11 +196,18 @@ input{font:inherit;color:inherit}
       <div class="search"><svg class="ico" width="20" height="20" viewBox="0 0 24 24" stroke="#586577"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>Search for a service</div>
       <div class="scroll">
         <div class="hero">
-          <h1>What does your home need this month?</h1>
-          <p>Most homes are overdue on something. Three taps will tell you what, and when to look again.</p>
+          <h1>That AC could have lasted years longer.</h1>
+          <p>Small misses pile up quietly: a clogged filter, a rusting geyser. Get a plan in two steps, and we remind you before they turn into repair bills.</p>
           <button class="btn light" id="start">Make my plan</button>
           <div class="mini" aria-hidden="true"><i class="d e"></i><i class="d"></i><i></i><i class="d"></i><i></i><i class="d"></i><i></i></div>
         </div>
+        <h2 class="h2">What a missed service really costs</h2>
+        <div class="facts" id="facts">
+          <article><b>5 to 15% more power</b><p>A clogged AC filter makes the unit work harder. Replacing it cuts electricity use by that much.</p><small>US Department of Energy</small></article>
+          <article><b>An AC that wears out early</b><p>Dirty coils make the unit run longer and shorten its life, and a dirty filter can lead to early failure.</p><small>ENERGY STAR</small></article>
+          <article><b>A geyser that could last twice as long</b><p>The anode rod inside protects the tank from rust. Most people have never seen theirs, and it needs checking every few years.</p><small>Plumbing industry guides</small></article>
+        </div>
+        <div class="easy"><div><b>We watch the calendar, you don't have to.</b><span>Tell us what you own once. We remind you when something is due, and stay quiet when it isn't.</span></div></div>
         <h2 class="h2">Services</h2>
         <div class="grid" id="tiles"></div>
         <h2 class="h2">Booked before</h2>
@@ -201,9 +219,9 @@ input{font:inherit;color:inherit}
 
     <!-- FLOW -->
     <section class="screen" id="s-flow" aria-label="Plan questions">
-      <div class="bar"><button class="back" id="back" aria-label="Back"><svg class="ico" viewBox="0 0 24 24"><path d="m15 5-7 7 7 7"/></svg></button><div class="prog" role="progressbar" aria-valuemin="0" aria-valuemax="3"><i id="progbar"></i></div></div>
+      <div class="bar"><button class="back" id="back" aria-label="Back"><svg class="ico" viewBox="0 0 24 24"><path d="m15 5-7 7 7 7"/></svg></button><div class="prog" role="progressbar" aria-valuemin="0" aria-valuemax="2"><i id="progbar"></i></div></div>
       <div class="scroll" id="flowBody" style="padding:0"></div>
-      <div class="foot"><button class="btn teal block" id="next" disabled>Next</button><small>Plans are made with Google's free Gemini service. Please don't type names or addresses.</small></div>
+      <div class="foot"><button class="btn teal block" id="next" disabled>Next</button><small id="footNote"></small></div>
     </section>
 
     <!-- LOADING -->
@@ -247,7 +265,7 @@ var IC={
 function ico(n,c){return '<svg class="ico '+(c||'')+'" viewBox="0 0 24 24">'+IC[n]+'</svg>'}
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
 
-var S={city:'',own:'',apps:[],note:'',past:{},step:0,plan:null,trace:[],clar:null,remind:'monthly'};
+var S={city:'',own:'',living:'',other:'',apps:[],note:'',past:{},step:0,plan:null,trace:[],clar:null,remind:'monthly'};
 
 // ---- home tiles + nav
 var tiles=[['AC and appliances','ac'],['Cleaning','clean'],['Plumbing','plumb'],['Electrician','bolt'],['Pest control','bug'],['Painting','paint'],['Water purifier','drop'],['Geyser','flame']];
@@ -278,36 +296,42 @@ $('#back').onclick=function(){if(S.step>0){S.step--;renderStep()}else show('s-ho
 $('#safeBack').onclick=function(){show('s-flow')};
 
 function renderStep(err){
-  var b=$('#flowBody'),n=$('#next');
-  $('#progbar').style.width=((S.step+1)/3*100)+'%';
+  var b=$('#flowBody'),n=$('#next'),other=S.city&&CITIES.indexOf(S.city)<0;
+  $('#progbar').style.width=((S.step+1)/2*100)+'%';
   var h='';
   if(S.step===0){
-    h='<div class="q"><h1>Where does your home live?</h1><p>Seasons decide what your home needs. Monsoon and summer ask for different things.</p></div><div class="chips" id="cityChips">'+CITIES.map(function(c){return '<button class="chip" aria-pressed="'+(S.city===c||(c==='Other'&&S.city&&CITIES.indexOf(S.city)<0))+'" data-city="'+c+'">'+c+'</button>'}).join('')+'</div>';
-    if(S.city==='Other'||(S.city&&CITIES.indexOf(S.city)<0))h+='<div class="field"><label for="cityIn">Your city</label><input id="cityIn" maxlength="40" value="'+esc(S.city==='Other'?'':S.city)+'" autocomplete="off"></div>';
-    n.textContent='Next';
-  }else if(S.step===1){
-    h='<div class="q"><h1>Do you own it, or rent it?</h1><p>It decides who should fix what. Many renters pay for repairs that were never theirs.</p></div><div class="choice"><button data-own="rent" aria-pressed="'+(S.own==='rent')+'"><b>I rent</b><span>We will flag what your landlord usually handles.</span></button><button data-own="own" aria-pressed="'+(S.own==='own')+'"><b>I own it</b><span>You decide, and warranties may help.</span></button></div>';
+    var LIV=['Just me','Me and my partner','Family with kids','Family with elders','Friends or roommates'];
+    h='<div class="q"><h1>Tell us about your home</h1><p>Where it is, who lives there and who owns it all change what it needs.</p></div>'+
+      '<span class="sub">Which city?</span><div class="chips" style="padding-top:10px">'+CITIES.map(function(c){return '<button class="chip" aria-pressed="'+(S.city===c||(c==='Other'&&other))+'" data-city="'+c+'">'+c+'</button>'}).join('')+'</div>';
+    if(S.city==='Other'||other)h+='<div class="field" style="margin-top:12px"><label for="cityIn">Your city</label><input id="cityIn" maxlength="40" value="'+esc(S.city==='Other'?'':S.city)+'" autocomplete="off"></div>';
+    h+='<span class="sub" style="padding-top:22px">Do you rent or own it?</span><div class="chips" style="padding-top:10px"><button class="chip" data-own="rent" aria-pressed="'+(S.own==='rent')+'">I rent</button><button class="chip" data-own="own" aria-pressed="'+(S.own==='own')+'">I own it</button></div>'+
+      '<span class="sub" style="padding-top:22px">Who lives there?</span><div class="chips" style="padding-top:10px">'+LIV.map(function(l){return '<button class="chip" data-live="'+l+'" aria-pressed="'+(S.living===l)+'">'+l+'</button>'}).join('')+'</div><div style="height:12px"></div>';
     n.textContent='Next';
   }else{
-    h='<div class="q"><h1>What is running in your home?</h1><p>Pick all that apply. Each one has its own rhythm.</p></div><div class="chips">'+APPS.map(function(a){return '<button class="chip" data-app="'+a+'" aria-pressed="'+(S.apps.indexOf(a)>=0)+'">'+a+'</button>'}).join('')+'</div><div class="field"><label for="noteIn">Anything bothering you at home? (optional)</label><input id="noteIn" maxlength="200" placeholder="For example: damp patch near the window" value="'+esc(S.note)+'" autocomplete="off"></div>';
+    h='<div class="q"><h1>What is running in your home?</h1><p>Each one has its own rhythm. Pick all that apply.</p></div><div class="chips">'+APPS.map(function(a){return '<button class="chip" data-app="'+a+'" aria-pressed="'+(S.apps.indexOf(a)>=0)+'">'+a+'</button>'}).join('')+'</div>'+
+      '<div class="field"><label for="otherIn">Anything else we should know about? (optional)</label><input id="otherIn" maxlength="100" placeholder="For example: dishwasher, inverter" value="'+esc(S.other)+'" autocomplete="off"></div>'+
+      '<div class="field"><label for="noteIn">Anything bothering you at home right now? (optional)</label><input id="noteIn" maxlength="200" placeholder="For example: damp patch near the window" value="'+esc(S.note)+'" autocomplete="off"></div>';
     n.textContent='Show my plan';
   }
   if(err)h+='<div class="err" role="alert">'+esc(err)+'</div>';
   b.innerHTML=h;
+  $('#footNote').textContent=S.step===0?'Nothing here identifies you. No names, phone numbers or addresses.':"We plan for the eight items above for now. Plans are made with Google's free Gemini service, so please don't type names or addresses.";
   validate();
 }
-function validate(){var ok=S.step===0?!!S.city&&S.city!=='Other':S.step===1?!!S.own:true;$('#next').disabled=!ok}
+function validate(){var ok=S.step===0?(!!S.city&&S.city!=='Other'&&!!S.own&&!!S.living):true;$('#next').disabled=!ok}
 $('#flowBody').addEventListener('click',function(e){
-  var c=e.target.closest('[data-city]'),o=e.target.closest('[data-own]'),a=e.target.closest('[data-app]');
+  var c=e.target.closest('[data-city]'),o=e.target.closest('[data-own]'),a=e.target.closest('[data-app]'),lv=e.target.closest('[data-live]');
   if(c){S.city=c.dataset.city;renderStep();if(S.city==='Other'){var i=$('#cityIn');i&&i.focus()}}
   if(o){S.own=o.dataset.own;renderStep()}
+  if(lv){S.living=lv.dataset.live;renderStep()}
   if(a){var i=S.apps.indexOf(a.dataset.app);if(i>=0)S.apps.splice(i,1);else S.apps.push(a.dataset.app);a.setAttribute('aria-pressed',i<0)}
 });
 $('#flowBody').addEventListener('input',function(e){
   if(e.target.id==='cityIn'){var v=e.target.value.trim();S.city=v||'Other';validate();$('#next').disabled=!v}
   if(e.target.id==='noteIn')S.note=e.target.value;
+  if(e.target.id==='otherIn')S.other=e.target.value;
 });
-$('#next').onclick=function(){if(S.step<2){S.step++;renderStep()}else run()};
+$('#next').onclick=function(){if(S.step<1){S.step++;renderStep();$('#flowBody').scrollTop=0}else run()};
 
 // ---- agent call
 var msgs=[];
@@ -328,22 +352,22 @@ function pastList(){
 }
 function run(clar){
   loading();
-  var body={city:S.city,month:new Date().getMonth()+1,rent_or_own:S.own||'rent',home_size:'',household:'',appliances:S.apps.map(function(a){return {name:a,count:1}}),past_services:pastList(),note:S.note};
+  var body={city:S.city,month:new Date().getMonth()+1,rent_or_own:S.own||'rent',home_size:'',household:S.living,appliances:S.apps.map(function(a){return {name:a,count:1}}),past_services:pastList(),note:(S.note+(S.other?' Other things at home: '+S.other+'.':'')).trim()};
   if(clar)body.clarification=clar;
   var ctl=new AbortController(),to=setTimeout(function(){ctl.abort()},58000);
   fetch('/api/plan',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body),signal:ctl.signal})
   .then(function(r){return r.json().catch(function(){return {error:'The service did not answer. Please try again.'}}).then(function(j){return {ok:r.ok,j:j}})})
   .then(function(x){
     clearTimeout(to);clearInterval(loading.h);var j=x.j;
-    if(!x.ok){S.step=2;show('s-flow');renderStep(j.error||'Something went wrong. Please try again.');return}
+    if(!x.ok){S.step=1;show('s-flow');renderStep(j.error||'Something went wrong. Please try again.');return}
     if(j.safety){$('#safeMsg').textContent=j.message;show('s-safe');return}
     if(j.question){S.clar={question:j.question};askQ(j.question);return}
     S.plan=j.plan;S.trace=j.trace||[];renderPlan();show('s-plan');
   })
-  .catch(function(){clearTimeout(to);clearInterval(loading.h);S.step=2;show('s-flow');renderStep('That took too long. Please try again in a minute.')});
+  .catch(function(){clearTimeout(to);clearInterval(loading.h);S.step=1;show('s-flow');renderStep('That took too long. Please try again in a minute.')});
 }
 function askQ(q){
-  show('s-flow');S.step=2;renderStep();
+  show('s-flow');S.step=1;renderStep();
   sheet('<h2>One quick question</h2><p>'+esc(q)+'</p><div class="field" style="margin:0 0 14px"><input id="clarIn" maxlength="200" placeholder="Type a short answer" autocomplete="off"></div><button class="btn teal block" id="clarGo">Continue</button><button class="btn ghost block" id="clarSkip" style="margin-top:10px">Skip this</button>');
   $('#clarGo').onclick=function(){var v=$('#clarIn').value.trim();if(!v)return;closeSheet();run({question:q,answer:v})};
   $('#clarSkip').onclick=function(){closeSheet();run({question:q,answer:'Not sure, please use typical guidance.'})};
