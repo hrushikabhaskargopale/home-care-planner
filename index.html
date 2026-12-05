@@ -1,0 +1,429 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Home Care Planner: what does your home need next?</title>
+<style>
+:root{--bg:#f6f4ef;--panel:#ffffff;--ink:#1b2430;--mut:#4d5866;--line:#d9d4c8;--accent:#0b5f66;--accent-ink:#ffffff;--warn:#7a4a00;--warn-bg:#fff1d6}
+*{box-sizing:border-box}
+html{font-size:17px}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;line-height:1.55}
+main{max-width:760px;margin:0 auto;padding:20px 16px 56px}
+h1{font-size:1.9rem;line-height:1.15;margin:8px 0 10px}
+h2{font-size:1.3rem;margin:28px 0 10px}
+h3{font-size:1.05rem;margin:0 0 6px}
+p{margin:0 0 10px}
+.mut{color:var(--mut)}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px;margin:12px 0}
+label,legend{font-weight:600;display:block;margin-bottom:4px}
+fieldset{border:0;padding:0;margin:0 0 16px}
+input[type=text],input[type=number],input[type=month],select,textarea{width:100%;font:inherit;padding:10px;border:1px solid #8b95a1;border-radius:8px;background:#fff;color:var(--ink)}
+textarea{min-height:84px;resize:vertical}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media(max-width:560px){.row{grid-template-columns:1fr}}
+.choices{display:flex;flex-wrap:wrap;gap:8px 18px}
+.choices label{font-weight:400;display:flex;align-items:center;gap:8px;margin:0;min-height:40px}
+.choices input{width:20px;height:20px}
+.appl{display:grid;grid-template-columns:1fr 1fr;gap:6px 18px}
+@media(max-width:560px){.appl{grid-template-columns:1fr}}
+.appl .a{display:flex;align-items:center;gap:8px;min-height:40px;font-weight:400;margin:0}
+.appl .a input[type=checkbox]{width:20px;height:20px}
+.appl .a input[type=number]{width:64px;padding:6px}
+button{font:inherit;cursor:pointer;border-radius:8px;padding:11px 16px;border:2px solid var(--accent);background:#fff;color:var(--accent);font-weight:600;min-height:44px}
+button.primary{background:var(--accent);color:var(--accent-ink)}
+button:disabled{opacity:.55;cursor:default}
+:focus-visible{outline:3px solid #e08a00;outline-offset:2px}
+.past{display:grid;grid-template-columns:1.4fr 1fr 1fr auto;gap:8px;margin-bottom:8px;align-items:end}
+@media(max-width:620px){.past{grid-template-columns:1fr 1fr}.past .rm{grid-column:1/-1}}
+.hidden{display:none!important}
+.tag{display:inline-block;font-size:.8rem;font-weight:700;border:1.5px solid var(--ink);border-radius:999px;padding:1px 9px;margin-right:6px}
+.group-title{display:flex;align-items:baseline;gap:8px}
+.conf{font-size:.9rem}
+.note{background:var(--warn-bg);border:1px solid #e3c27a;color:var(--warn);border-radius:10px;padding:12px;margin:12px 0}
+.safety{background:#fde8e8;border:2px solid #9b1c1c;color:#5c0f0f;border-radius:10px;padding:14px;margin:14px 0;font-weight:600}
+ul{margin:6px 0 10px 20px;padding:0}
+details{margin:12px 0}
+summary{cursor:pointer;font-weight:600}
+.actions{display:flex;flex-wrap:wrap;gap:10px;margin:14px 0}
+.fb button{padding:6px 12px;min-height:38px;font-size:.92rem}
+.spinner{display:inline-block;width:16px;height:16px;border:3px solid #bfc8d0;border-top-color:var(--accent);border-radius:50%;animation:s 0.9s linear infinite;vertical-align:-2px;margin-right:8px}
+@keyframes s{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){.spinner{animation:none}}
+footer{margin-top:36px;font-size:.88rem;color:var(--mut);border-top:1px solid var(--line);padding-top:14px}
+a{color:var(--accent)}
+</style>
+</head>
+<body>
+<main>
+  <section id="intro">
+    <h1>What does your home need next?</h1>
+    <p>Tell us a little about your home and what has been done to it. You get a calm, plain-English plan for the next 6 months: what is due, what can wait, and what to check yourself before you hire anyone.</p>
+    <p class="mut">No sign-in, no booking, no prices. Please do not enter your name, phone number or address.</p>
+    <div class="actions">
+      <button class="primary" id="start" type="button">Start</button>
+      <button id="example" type="button">Try an example home</button>
+    </div>
+  </section>
+
+  <form id="form" class="hidden" novalidate>
+    <h2>About your home</h2>
+    <div class="card">
+      <div class="row">
+        <div><label for="city">City</label><input id="city" type="text" maxlength="60" placeholder="For example, Pune" autocomplete="off"></div>
+        <div><label for="month">Current month</label><select id="month"></select></div>
+      </div>
+      <fieldset style="margin-top:14px">
+        <legend>Do you rent or own?</legend>
+        <div class="choices">
+          <label><input type="radio" name="own" value="rent" checked> Rent</label>
+          <label><input type="radio" name="own" value="own"> Own</label>
+        </div>
+      </fieldset>
+      <div class="row">
+        <div><label for="size">Home size</label>
+          <select id="size"><option>1 BHK</option><option selected>2 BHK</option><option>3 BHK</option><option>4+ BHK</option><option>Independent house</option></select></div>
+        <div><label for="household">Household</label>
+          <select id="household"><option>Live alone</option><option>Couple</option><option selected>Family with kids</option><option>Joint family</option><option>Shared with roommates</option></select></div>
+      </div>
+    </div>
+
+    <h2>What do you have at home?</h2>
+    <div class="card"><div class="appl" id="appl"></div></div>
+
+    <h2>What has been done already?</h2>
+    <div class="card">
+      <p class="mut">Add anything you have had serviced or cleaned. Skip this if you are not sure.</p>
+      <div id="pastRows"></div>
+      <button id="addPast" type="button">Add another</button>
+    </div>
+
+    <h2>Anything on your mind?</h2>
+    <div class="card">
+      <label for="note">Optional, up to 500 characters</label>
+      <textarea id="note" maxlength="500" placeholder="For example: not sure what else we should be doing."></textarea>
+    </div>
+    <div class="actions"><button class="primary" id="submit" type="submit">Make my plan</button></div>
+    <div id="formMsg" role="alert"></div>
+  </form>
+
+  <section id="loading" class="hidden card" aria-live="polite"><span class="spinner"></span>Checking what is typical for homes like yours&hellip;</section>
+
+  <section id="ask" class="hidden card">
+    <h3>One quick question</h3>
+    <p id="askQ"></p>
+    <label for="askA" class="mut">Your answer</label>
+    <input id="askA" type="text" maxlength="300">
+    <div class="actions"><button class="primary" id="askGo" type="button">Continue</button></div>
+  </section>
+
+  <section id="result" class="hidden" aria-live="polite"></section>
+
+  <footer>
+    <p>Independent concept. Not an official Urban Company product. Advice is general; check your product manual and your rental agreement.</p>
+    <p>The AI step uses Google's free Gemini service, which may use what it receives to improve its products. This site does not store your answers. Please keep personal details out of the free-text box.</p>
+  </footer>
+</main>
+
+<script>
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+  var APPLIANCES = ['AC', 'Geyser', 'Water purifier', 'Kitchen chimney', 'Washing machine', 'Fridge', 'Sofa or mattress', 'Water tank'];
+  var PAST_OPTIONS = ['AC service', 'Full home deep clean', 'Kitchen deep clean', 'Bathroom cleaning', 'Pest control', 'Plumbing work', 'Electrical work', 'Geyser service', 'Water purifier service', 'Sofa or mattress cleaning', 'Water tank cleaning', 'Appliance repair', 'Other'];
+  var MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+  var GROUPS = [
+    ['do_now', 'Do now', 'Worth acting on in the next few weeks'],
+    ['next_1_3_months', 'Next 1 to 3 months', 'Plan for these soon'],
+    ['later_this_year', 'Later this year', 'Keep these in mind'],
+    ['skip_for_now', 'You can skip for now', 'Nothing here needs your attention yet']
+  ];
+  var lastInput = null;
+  var lastPlan = null;
+
+  function el(tag, attrs) {
+    var n = document.createElement(tag);
+    if (attrs) Object.keys(attrs).forEach(function (k) {
+      if (k === 'class') n.className = attrs[k];
+      else if (k === 'text') n.textContent = attrs[k];
+      else n.setAttribute(k, attrs[k]);
+    });
+    for (var i = 2; i < arguments.length; i++) {
+      var c = arguments[i];
+      if (c == null) continue;
+      n.appendChild(typeof c === 'string' ? document.createTextNode(c) : c);
+    }
+    return n;
+  }
+  function show(id) { ['intro', 'form', 'loading', 'ask', 'result'].forEach(function (s) { $(s).classList.toggle('hidden', s !== id && !(id === 'result' && s === 'result')); }); }
+
+  // build form pieces
+  var mSel = $('month');
+  MONTHS.forEach(function (m, i) { mSel.appendChild(el('option', { value: String(i + 1), text: m })); });
+  mSel.value = String(new Date().getMonth() + 1);
+
+  var applBox = $('appl');
+  APPLIANCES.forEach(function (name, i) {
+    var cb = el('input', { type: 'checkbox', id: 'ap' + i, 'data-name': name });
+    var lab = el('label', { class: 'a', for: 'ap' + i }, cb, name);
+    if (name === 'AC') {
+      var num = el('input', { type: 'number', id: 'acCount', min: '1', max: '6', value: '1', 'aria-label': 'Number of AC units' });
+      lab.appendChild(document.createTextNode(' how many: '));
+      lab.appendChild(num);
+    }
+    applBox.appendChild(lab);
+  });
+
+  function addPast(vals) {
+    vals = vals || {};
+    var sel = el('select', { 'aria-label': 'What was done' });
+    PAST_OPTIONS.forEach(function (o) { sel.appendChild(el('option', { value: o, text: o })); });
+    if (vals.what) sel.value = vals.what;
+    var mon = el('input', { type: 'month', 'aria-label': 'When', value: vals.when || '' });
+    var out = el('select', { 'aria-label': 'How did it go' }, el('option', { value: 'Fine', text: 'Went fine' }), el('option', { value: 'Had a problem', text: 'Had a problem' }));
+    if (vals.outcome) out.value = vals.outcome;
+    var rm = el('button', { type: 'button', class: 'rm', 'aria-label': 'Remove this row', text: 'Remove' });
+    var row = el('div', { class: 'past' }, el('div', null, sel), el('div', null, mon), el('div', null, out), rm);
+    rm.addEventListener('click', function () { row.remove(); });
+    $('pastRows').appendChild(row);
+  }
+  $('addPast').addEventListener('click', function () { addPast(); });
+
+  function monthsAgo(n) {
+    var d = new Date(); d.setMonth(d.getMonth() - n);
+    return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0');
+  }
+  function fillExample() {
+    $('city').value = 'Mumbai';
+    mSel.value = String(new Date().getMonth() + 1);
+    document.querySelector('input[name=own][value=rent]').checked = true;
+    $('size').value = '2 BHK';
+    $('household').value = 'Family with kids';
+    ['AC', 'Geyser', 'Water purifier', 'Kitchen chimney', 'Washing machine'].forEach(function (n) {
+      document.querySelector('input[data-name="' + n + '"]').checked = true;
+    });
+    $('acCount').value = '2';
+    $('pastRows').innerHTML = '';
+    addPast({ what: 'AC service', when: monthsAgo(8), outcome: 'Fine' });
+    addPast({ what: 'Full home deep clean', when: monthsAgo(4), outcome: 'Fine' });
+    $('note').value = 'Not sure what else we should be doing.';
+    show('form');
+    $('city').focus();
+  }
+
+  $('start').addEventListener('click', function () { if (!$('pastRows').children.length) addPast(); show('form'); $('city').focus(); });
+  $('example').addEventListener('click', fillExample);
+
+  function collect() {
+    var appliances = [];
+    APPLIANCES.forEach(function (n) {
+      var cb = document.querySelector('input[data-name="' + n + '"]');
+      if (cb && cb.checked) appliances.push({ name: n, count: n === 'AC' ? parseInt($('acCount').value, 10) || 1 : 1 });
+    });
+    var past = [];
+    Array.prototype.forEach.call($('pastRows').children, function (row) {
+      var f = row.querySelectorAll('select,input');
+      if (f[1].value) past.push({ what: f[0].value, when: f[1].value, outcome: f[2].value });
+    });
+    return {
+      city: $('city').value.trim(),
+      month: parseInt(mSel.value, 10),
+      rent_or_own: document.querySelector('input[name=own]:checked').value,
+      home_size: $('size').value,
+      household: $('household').value,
+      appliances: appliances,
+      past_services: past,
+      note: $('note').value.trim()
+    };
+  }
+
+  function run(input, fromAsk) {
+    lastInput = input;
+    $('formMsg').textContent = '';
+    show('loading');
+    fetch('/api/plan', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(input) })
+      .then(function (r) { return r.json().then(function (j) { return { ok: r.ok, j: j }; }); })
+      .then(function (res) {
+        if (!res.ok) { fail(res.j && res.j.error); return; }
+        var j = res.j;
+        if (j.safety) { renderSafety(j.message); return; }
+        if (j.question) { renderAsk(j.question); return; }
+        if (j.plan) { renderPlan(j.plan, j.trace || []); return; }
+        fail();
+      })
+      .catch(function () { fail('Could not reach the planner. Please check your connection and try again.'); });
+  }
+  function fail(msg) {
+    show('form');
+    $('formMsg').textContent = msg || 'Something went wrong. Please try again.';
+    $('formMsg').className = 'note';
+  }
+
+  $('form').addEventListener('submit', function (e) {
+    e.preventDefault();
+    var input = collect();
+    if (!input.city) { $('formMsg').textContent = 'Please enter your city.'; $('formMsg').className = 'note'; $('city').focus(); return; }
+    run(input);
+  });
+
+  var pendingQuestion = '';
+  function renderAsk(q) {
+    pendingQuestion = q;
+    $('askQ').textContent = q;
+    $('askA').value = '';
+    show('ask');
+    $('askA').focus();
+  }
+  $('askGo').addEventListener('click', function () {
+    var a = $('askA').value.trim();
+    if (!a) { $('askA').focus(); return; }
+    var input = JSON.parse(JSON.stringify(lastInput));
+    input.clarification = { question: pendingQuestion, answer: a };
+    run(input, true);
+  });
+
+  function renderSafety(msg) {
+    var r = $('result'); r.innerHTML = '';
+    r.appendChild(el('div', { class: 'safety', role: 'alert', text: msg }));
+    r.appendChild(el('div', { class: 'actions' }, backBtn()));
+    show('result');
+  }
+  function backBtn() {
+    var b = el('button', { type: 'button', text: 'Start again' });
+    b.addEventListener('click', function () { show('form'); });
+    return b;
+  }
+
+  function confDots(c) { return c === 'high' ? '●●●' : c === 'medium' ? '●●○' : '●○○'; }
+  function handlerText(h) { return { you: 'You', landlord: 'Your landlord', appliance_brand: 'The appliance brand', depends: 'Depends: check your rental agreement or warranty' }[h] || 'Depends'; }
+
+  function sendFeedback(item, verdict) {
+    try { fetch('/api/feedback', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ item: item, verdict: verdict }) }); } catch (e) {}
+  }
+
+  function renderCard(c) {
+    var card = el('div', { class: 'card' });
+    card.appendChild(el('h3', { text: c.name }));
+    card.appendChild(el('p', null, el('strong', { text: 'Why it is here: ' }), c.why));
+    card.appendChild(el('p', { class: 'conf' }, el('strong', { text: 'Confidence: ' }), confDots(c.confidence) + ' ' + c.confidence.charAt(0).toUpperCase() + c.confidence.slice(1) + (c.confidence_note ? '. ' + c.confidence_note : '')));
+    card.appendChild(el('p', { class: 'conf' }, el('strong', { text: 'Who usually handles it: ' }), handlerText(c.who_handles)));
+    if (c.check_yourself_first) card.appendChild(el('p', null, el('strong', { text: 'Check yourself first: ' }), c.check_yourself_first));
+    if (c.ask_if_hiring && c.ask_if_hiring.length) {
+      var ul = el('ul'); c.ask_if_hiring.forEach(function (q) { ul.appendChild(el('li', { text: q })); });
+      card.appendChild(el('p', null, el('strong', { text: 'If you hire someone, ask:' })));
+      card.appendChild(ul);
+    }
+    card.appendChild(el('p', { class: 'mut conf' }, 'Home-service apps and local providers offer this. Check availability in your city. ', el('a', { href: 'https://www.urbancompany.com', target: '_blank', rel: 'noopener noreferrer', text: 'Check on Urban Company' })));
+    var fb = el('div', { class: 'fb' });
+    var yes = el('button', { type: 'button', text: 'Useful' });
+    var no = el('button', { type: 'button', text: 'Not needed' });
+    function done(v, label) {
+      sendFeedback(c.name, v);
+      yes.disabled = true; no.disabled = true;
+      fb.appendChild(el('span', { class: 'mut', text: ' Thanks. Marked as ' + label + '.' }));
+    }
+    yes.addEventListener('click', function () { done('useful', '"useful"'); });
+    no.addEventListener('click', function () { done('not_needed', '"not needed"'); });
+    fb.appendChild(yes); fb.appendChild(document.createTextNode(' ')); fb.appendChild(no);
+    card.appendChild(fb);
+    return card;
+  }
+
+  function planAsText(plan) {
+    var lines = ['Home Care Planner', '', plan.summary, ''];
+    GROUPS.forEach(function (g) {
+      var items = plan.groups[g[0]] || [];
+      if (!items.length) return;
+      lines.push(g[1].toUpperCase());
+      items.forEach(function (c) { lines.push('- ' + c.name + ': ' + c.why); });
+      lines.push('');
+    });
+    if (plan.landlord_notes && plan.landlord_notes.length) {
+      lines.push('LIKELY YOUR LANDLORD\'S JOB (confirm in your rental agreement)');
+      plan.landlord_notes.forEach(function (n) { lines.push('- ' + n.name); });
+    }
+    lines.push('', 'Independent concept. General advice only.');
+    return lines.join('\n');
+  }
+
+  function icsFor(plan) {
+    var offset = { do_now: 7, next_1_3_months: 60, later_this_year: 150 };
+    function fmt(d) { return d.getFullYear() + String(d.getMonth() + 1).padStart(2, '0') + String(d.getDate()).padStart(2, '0'); }
+    function esc(s) { return String(s).replace(/\\/g, '\\\\').replace(/;/g, '\\;').replace(/,/g, '\\,').replace(/\n/g, '\\n'); }
+    var out = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Home Care Planner//EN'];
+    var n = 0;
+    Object.keys(offset).forEach(function (g) {
+      (plan.groups[g] || []).forEach(function (c) {
+        var start = new Date(); start.setDate(start.getDate() + offset[g]);
+        var end = new Date(start); end.setDate(end.getDate() + 1);
+        n++;
+        out.push('BEGIN:VEVENT', 'UID:hcp-' + Date.now() + '-' + n + '@homecareplanner', 'DTSTAMP:' + fmt(new Date()) + 'T000000Z',
+          'DTSTART;VALUE=DATE:' + fmt(start), 'DTEND;VALUE=DATE:' + fmt(end), 'SUMMARY:' + esc('Home: ' + c.name), 'DESCRIPTION:' + esc(c.why), 'END:VEVENT');
+      });
+    });
+    out.push('END:VCALENDAR');
+    return n ? out.join('\r\n') : '';
+  }
+
+  function download(name, text, type) {
+    var blob = new Blob([text], { type: type });
+    var a = el('a', { href: URL.createObjectURL(blob), download: name });
+    document.body.appendChild(a); a.click(); a.remove();
+  }
+
+  function renderPlan(plan, trace) {
+    lastPlan = plan;
+    var r = $('result'); r.innerHTML = '';
+    r.appendChild(el('h1', { text: 'Your next 6 months' }));
+    r.appendChild(el('p', { text: plan.summary || '' }));
+    var total = 0;
+    GROUPS.forEach(function (g) {
+      var items = plan.groups[g[0]] || [];
+      total += items.length;
+      if (!items.length) return;
+      r.appendChild(el('h2', { class: 'group-title' }, el('span', { class: 'tag', text: String(items.length) }), g[1]));
+      r.appendChild(el('p', { class: 'mut', text: g[2] }));
+      items.forEach(function (c) { r.appendChild(renderCard(c)); });
+    });
+    if (!total) r.appendChild(el('div', { class: 'card', text: 'Nothing is due right now. Check back in a few months, or add more detail about what has been done.' }));
+    if (plan.landlord_notes && plan.landlord_notes.length) {
+      var ul = el('ul'); plan.landlord_notes.forEach(function (n) { ul.appendChild(el('li', { text: n.name + ': ' + n.why })); });
+      r.appendChild(el('div', { class: 'note' }, el('strong', { text: 'Likely your landlord\'s job. Confirm in your rental agreement.' }), ul));
+    }
+    var det = el('details', null, el('summary', { text: 'How I decided' }));
+    var tl = el('ul'); (trace || []).forEach(function (t) { tl.appendChild(el('li', null, el('strong', { text: t.tool + ': ' }), t.summary)); });
+    det.appendChild(el('p', { class: 'mut', text: 'The assistant picks which tools to use for each home. These are the steps it took:' }));
+    det.appendChild(tl);
+    r.appendChild(det);
+
+    var actions = el('div', { class: 'actions' });
+    var copy = el('button', { type: 'button', text: 'Copy plan as text' });
+    copy.addEventListener('click', function () {
+      var t = planAsText(plan);
+      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(t).then(function () { copy.textContent = 'Copied'; }, function () { download('home-plan.txt', t, 'text/plain'); });
+      else download('home-plan.txt', t, 'text/plain');
+    });
+    var cal = el('button', { type: 'button', text: 'Download calendar reminders' });
+    cal.addEventListener('click', function () {
+      var s = icsFor(plan);
+      if (!s) { cal.textContent = 'Nothing to add to a calendar'; return; }
+      download('home-plan.ics', s, 'text/calendar');
+    });
+    actions.appendChild(copy); actions.appendChild(cal); actions.appendChild(backBtn());
+    r.appendChild(actions);
+
+    var q = el('div', { class: 'card' }, el('p', null, el('strong', { text: 'Did this tell you something you did not know?' })));
+    var qb = el('div', { class: 'fb' });
+    [['new_yes', 'Yes'], ['new_a_bit', 'A bit'], ['new_no', 'No']].forEach(function (p) {
+      var b = el('button', { type: 'button', text: p[1] });
+      b.addEventListener('click', function () { sendFeedback('__novelty__', p[0]); qb.innerHTML = ''; qb.appendChild(el('span', { class: 'mut', text: 'Thanks for your answer.' })); });
+      qb.appendChild(b); qb.appendChild(document.createTextNode(' '));
+    });
+    q.appendChild(qb);
+    r.appendChild(q);
+    show('result');
+    window.scrollTo(0, 0);
+  }
+})();
+</script>
+</body>
+</html>

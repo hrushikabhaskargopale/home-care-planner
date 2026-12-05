@@ -1,0 +1,6 @@
+{
+  "name": "home-care-planner",
+  "version": "1.0.0",
+  "private": true,
+  "description": "What does my home need next? A small planner that works only from what the user types in."
+}
