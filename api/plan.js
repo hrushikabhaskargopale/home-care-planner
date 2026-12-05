@@ -238,6 +238,17 @@ function sanitize(b) {
 
 // ---------- model call ----------
 async function callModel(contents, onlyBuild) {
+  for (let attempt = 0; ; attempt++) {
+    try {
+      return await callModelOnce(contents, onlyBuild);
+    } catch (e) {
+      if (attempt >= 2 || !e.retry) throw e;
+      await new Promise((r) => setTimeout(r, 1200 * (attempt + 1)));
+    }
+  }
+}
+
+async function callModelOnce(contents, onlyBuild) {
   const key = process.env.GEMINI_API_KEY;
   if (!key) {
     const e = new Error('missing-key');
@@ -259,7 +270,8 @@ async function callModel(contents, onlyBuild) {
   if (!r.ok) {
     const e = new Error('model-' + r.status);
     e.detail = (await r.text().catch(() => '')).slice(0, 400);
-    e.code = r.status === 429 ? 'busy' : 'model';
+    e.code = r.status === 429 || r.status === 503 ? 'busy' : 'model';
+    e.retry = r.status === 503 || r.status === 500;
     throw e;
   }
   return r.json();
